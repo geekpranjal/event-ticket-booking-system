@@ -8,7 +8,7 @@ const registerUser = async (req, res) => {
     try {
         const { name, email, password } = req.body;
 
-        // Check for missing fields
+        // Validate required fields
         if (!name || !email || !password) {
             return res.status(400).json({
                 success: false,
@@ -16,10 +16,26 @@ const registerUser = async (req, res) => {
             });
         }
 
-        // Normalize email
+        // Normalize input
+        const normalizedName = name.trim();
         const normalizedEmail = email.trim().toLowerCase();
 
-        // Check if user already exists
+        if (!normalizedName || !normalizedEmail) {
+            return res.status(400).json({
+                success: false,
+                message: "Name and email cannot be empty"
+            });
+        }
+
+        // Check password length
+        if (password.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must contain at least 6 characters"
+            });
+        }
+
+        // Check whether user already exists
         const existingUser = await User.findOne({
             email: normalizedEmail
         });
@@ -31,17 +47,17 @@ const registerUser = async (req, res) => {
             });
         }
 
-        // Hash the password
+        // Hash password
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // Create new user
+        // Create user
         const user = await User.create({
-            name,
+            name: normalizedName,
             email: normalizedEmail,
             password: hashedPassword
         });
 
-        // Return response without password
+        // Successful registration
         return res.status(201).json({
             success: true,
             message: "User registered successfully",
@@ -54,7 +70,8 @@ const registerUser = async (req, res) => {
         });
 
     } catch (error) {
-        // Handle duplicate email errors
+        console.error("REGISTRATION ERROR:", error);
+
         if (error.code === 11000) {
             return res.status(409).json({
                 success: false,
@@ -76,7 +93,7 @@ const loginUser = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        // Check for missing fields
+        // Validate required fields
         if (!email || !password) {
             return res.status(400).json({
                 success: false,
@@ -87,12 +104,11 @@ const loginUser = async (req, res) => {
         // Normalize email
         const normalizedEmail = email.trim().toLowerCase();
 
-        // Find user by email
+        // Find user
         const user = await User.findOne({
             email: normalizedEmail
         });
 
-        // Check if user exists
         if (!user) {
             return res.status(401).json({
                 success: false,
@@ -100,7 +116,7 @@ const loginUser = async (req, res) => {
             });
         }
 
-        // Compare entered password with stored hash
+        // Verify password
         const isPasswordCorrect = await bcrypt.compare(
             password,
             user.password
@@ -113,7 +129,7 @@ const loginUser = async (req, res) => {
             });
         }
 
-        // Generate JWT token
+        // Generate JWT
         const token = jwt.sign(
             {
                 id: user._id,
@@ -125,7 +141,6 @@ const loginUser = async (req, res) => {
             }
         );
 
-        // Send successful login response
         return res.status(200).json({
             success: true,
             message: "Login successful",
@@ -139,6 +154,8 @@ const loginUser = async (req, res) => {
         });
 
     } catch (error) {
+        console.error("LOGIN ERROR:", error);
+
         return res.status(500).json({
             success: false,
             message: "Login failed",

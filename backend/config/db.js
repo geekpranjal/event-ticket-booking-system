@@ -1,23 +1,23 @@
 
 const mongoose = require("mongoose");
 
-// Function to connect MongoDB
 const connectDB = async () => {
     try {
-        const connection = await mongoose.connect(
-            process.env.MONGODB_URI
-        );
+        const mongoURI = process.env.MONGO_URI;
 
-        console.log(
-            `MongoDB Connected: ${connection.connection.host}`
-        );
+        if (!mongoURI) {
+            throw new Error(
+                "MONGO_URI is missing from the backend .env file"
+            );
+        }
 
+        const conn = await mongoose.connect(mongoURI);
+
+        console.log(`MongoDB Connected: ${conn.connection.host}`);
     } catch (error) {
         console.error("MongoDB connection failed:", error.message);
-
         process.exit(1);
     }
 };
 
-// Export the connection function
 module.exports = connectDB;

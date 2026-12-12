@@ -1,28 +1,33 @@
-const express = require("express");
 
-// Import routes
+const express = require("express");
+const cors = require("cors");
+
 const healthRoutes = require("./routes/healthRoutes");
 const authRoutes = require("./routes/authRoutes");
 const eventRoutes = require("./routes/eventRoutes");
+const bookingRoutes = require("./routes/bookingRoutes");
 
-// Create Express application
 const app = express();
 
-// Middleware to parse JSON request bodies
+// Allow requests from React frontend
+app.use(cors({
+    origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"]
+}));
+
+// Middleware
 app.use(express.json());
 
-// Root endpoint
+// Root route
 app.get("/", (req, res) => {
     res.send("Event Ticket Booking System Backend is Running!");
 });
 
-// Health check routes
+// API routes
 app.use("/api/health", healthRoutes);
-
-// Authentication routes
 app.use("/api/auth", authRoutes);
-
-// Event management routes
 app.use("/api/events", eventRoutes);
+app.use("/api/bookings", bookingRoutes);
 
 module.exports = app;

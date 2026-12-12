@@ -1,27 +1,39 @@
-
 const express = require("express");
 
-// Import event controllers
 const {
     createEvent,
     getUpcomingEvents,
-    searchEvents
+    searchEvents,
+    updateEvent,
+    deleteEvent,
+    addSeats
 } = require("../controllers/eventController");
+const { createBooking } = require("../controllers/bookingController");
 
-// Import authentication middleware
 const { protect } = require("../middleware/authMiddleware");
 const { admin } = require("../middleware/adminMiddleware");
 
-// Create router
 const router = express.Router();
 
-// Search events (Public API)
+// Search events
 router.get("/search", searchEvents);
 
-// Get all upcoming events (Public API)
+// Get all upcoming events
 router.get("/", getUpcomingEvents);
 
-// Create a new event (Admin only)
+// Create an event (Admin only)
 router.post("/", protect, admin, createEvent);
+
+// Book tickets for an event
+router.post("/:id/book", protect, createBooking);
+
+// Add seats to an existing event (Admin only)
+router.post("/:id/add-seats", protect, admin, addSeats);
+
+// Update an event (Admin only)
+router.put("/:id", protect, admin, updateEvent);
+
+// Delete an event (Admin only)
+router.delete("/:id", protect, admin, deleteEvent);
 
 module.exports = router;
